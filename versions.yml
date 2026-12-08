@@ -89,6 +89,11 @@ versions:
     sha256: de414a57119abef52784d8993e341d53aed635fc2b05c2607d9f98a2c5b72032
     line: '3.14'
     scenarios: [linux-gnu, windows-msys]
+  3.14.11:
+    url: https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tar.xz
+    sha256: 700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335
+    line: '3.14'
+    scenarios: [linux-gnu, windows-msys]
   3.15.2:
     url: https://www.python.org/ftp/python/3.15.2/Python-3.15.2.tar.xz
     sha256: 8b5536d280142ecf6cdfe15d12a21ba1c65e300bbf7b28a8d0cdb849575797de

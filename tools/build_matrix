@@ -16,7 +16,8 @@
 #             plus everything on the first release.
 #   --copies  {"include":[{version,suffix,asset},...]} — the rows CARRIED
 #             FORWARD from the previous release, sha256-verified against
-#             its published SHA256SUMS (tools/copy_asset).
+#             the asset's own published `.sha256` sidecar (legacy SHA256SUMS
+#             for a pre-sidecar release; tools/copy_asset).
 #   --previous-tag — the bare tag the copies come from (empty on the first
 #             release).
 #

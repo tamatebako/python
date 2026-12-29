@@ -8,9 +8,9 @@ Modeled on tamatebako/ruby (the ruby source factory) — same layout, same
 contracts, same lessons.
 
 **Status: live.** Releases (`v*`) carry the per-version
-`tfs-python-<version>-src[-<scenario>].tar.gz` assets + `SHA256SUMS`;
-tebako-runtime-python consumes them by pin (`contract.yml`'s
-`source_release`).
+`tfs-python-<version>-src[-<scenario>].tar.gz` assets, each beside its own
+write-once `<asset>.sha256` sidecar; tebako-runtime-python consumes them
+by pin (`contract.yml`'s `source_release`).
 
 ## What a tarball is (the factory contract)
 
@@ -37,8 +37,11 @@ stamps checkout-time mtimes and readdir order, cold-caching every
 downstream build for changes that touched nothing. Never reintroduce one
 (the tamatebako/ruby README states the same law for tfs-ruby).
 
-Each release also publishes `SHA256SUMS` over the full asset set; the
-per-version sum is the trust anchor the runtime factory verifies against.
+Each release also publishes each tarball's own write-once
+`<tarball>.sha256` sidecar; the sidecar is the trust anchor the runtime
+factory verifies against. There is no `SHA256SUMS` monolith — the checksum
+index IS the set of sidecars the release publishes, so there is no shared
+file to write, finalize, or recreate (tamatebako/tebako#1323).
 
 ## Layout
 
@@ -130,10 +133,11 @@ per-version sum is the trust anchor the runtime factory verifies against.
   verified copy, never a gratuitous rebuild.
 - `tools/copy_asset <previous-tag> <asset> <dest-dir>` — the
   carry-forward half: downloads one asset from the previous release,
-  sha256-verifies the bytes against that release's published SHA256SUMS
-  (`Tfs::ReleaseCopier`), and writes `<asset>.sha256` next to it. A failed
-  verification is a named error and deletes the download — a bad copy
-  never ships.
+  sha256-verifies the bytes against the asset's own published
+  `<asset>.sha256` sidecar (the legacy `SHA256SUMS` only for a pre-sidecar
+  release where the sidecar 404s; `Tfs::ReleaseCopier`), and restages the
+  write-once `<asset>.sha256` next to it. A failed verification is a named
+  error and deletes the download — a bad copy never ships.
 
 ## CI (`.github/workflows/`)
 
@@ -162,7 +166,8 @@ tools — the workflows carry no version literals.
   repack: `plan` (tools/build_matrix + tools/smoke_matrix) → `smoke`
   (the changed lines' compile gate, `_compile-smoke.yml`) → `build` legs
   (scenario apply, clamped roll, extract-verify) + `copy` legs (verified
-  carry-forward) → `publish` (SHA256SUMS + GitHub release). Flat
+  carry-forward) → `publish` (the tarballs + their `.sha256` sidecars +
+  GitHub release). Flat
   matrices — the ruby factory's per-line fan-out (`_release-line.yml`)
   exists for 30+ versions across 5 lines; split per-line here when the
   count grows.

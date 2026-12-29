@@ -155,7 +155,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.2"
-      - name: download + verify against the previous release's SHA256SUMS
+      - name: download + verify against the previous release's published checksum
         run: tools/copy_asset "${{ needs.plan.outputs.previous_tag }}" "${{ matrix.asset }}" "$PWD/dist"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -190,14 +190,21 @@ jobs:
           pattern: tfs-python-*-src*
           path: dist
           merge-multiple: true
-      - name: SHA256SUMS
+      # Each asset stays beside its own write-once `<asset>.sha256` sidecar
+      # (the trust anchor): the checksum index IS the set of sidecars this
+      # release publishes — there is no SHA256SUMS monolith to compose, so
+      # there is no shared file to write, finalize, or recreate
+      # (tamatebako/tebako#1323).
+      - name: verify the per-asset sidecars
         working-directory: dist
         run: |
-          cat *.sha256 > SHA256SUMS
-          rm -f *.sha256
+          for tarball in *.tar.gz; do
+            [ -f "$tarball.sha256" ] || { echo "::error::$tarball carries no .sha256 sidecar"; exit 1; }
+            sha256sum -c "$tarball.sha256"
+          done
       - uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         with:
           tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
           files: |
             dist/*.tar.gz
-            dist/SHA256SUMS
+            dist/*.sha256
